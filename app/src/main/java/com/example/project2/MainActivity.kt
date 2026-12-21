@@ -6,18 +6,25 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +50,11 @@ import com.example.project2.ui.theme.Project2Theme
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.collections.get
 
 
 class MainActivity : ComponentActivity() {
@@ -58,14 +69,17 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainLayout(){
+    val userManager: UserManager = viewModel(factory = UserManager.factory)
     val navigationController = rememberNavController()
-
     NavHost(navController = navigationController, startDestination = "start_screen"){
         composable(route = "start_screen"){
-            StartScreen()
+            StartScreen(navigationController)
+        }
+        composable(route = "login_screen"){
+            LoginScreen(navigationController, userManager)
         }
         composable(route = "expo_screen"){
-            Expo_screen()
+            ExpoScreen()
         }
         composable(route = "game_screen"){
             GameScreen()
@@ -80,7 +94,7 @@ fun MainLayout(){
 }
 
 @Composable
-fun StartScreen(){
+fun StartScreen(navController: NavController){
     val context = LocalContext.current
     val dataManager = DataManager(context)
     val loggedIn by dataManager.isLoggedInFlow.collectAsState(initial = false)
@@ -122,9 +136,11 @@ fun StartScreen(){
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(72.dp),
-                onClick = {
+                onClick = {if (loggedIn){
+                    navController.navigate("login_screen")
+                } else {
 
-                }
+                }}
             ) {
                 Text(if (loggedIn) "log out" else "log in", fontSize = 40.sp)
             }
@@ -134,13 +150,34 @@ fun StartScreen(){
             //if logged in, show list of other user's and their times,
             //otherwise, button to log in, will need to ask for username somehow, and verify if account exists
             //if account exists, use that one's stuff, otherwise add new one to DataManager class
-
         }
     }
 }
 
 @Composable
-fun Expo_screen(){
+fun LoginScreen(navController: NavController, userManager: UserManager){
+    val userList by userManager.users.collectAsState()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .background(Color.LightGray)
+            .fillMaxSize()
+    ){
+        LazyColumn(
+            contentPadding = PaddingValues(all = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(userList.size) { rowIdx ->
+                UserRow(user = userList[rowIdx]) {
+                    navController.popBackStack()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExpoScreen(){
     Column(){
         //show some lore, basic stuff
 
@@ -181,5 +218,48 @@ fun LoseScreen(){
         //should show you lost text, and display amount of clicks left
 
         //should have button to bring you back to the game screen
+    }
+}
+
+@Composable
+fun UserRow(user: User, rowClicked: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = Color(180,240,160),
+            contentColor = Color.Black
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 8.dp
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                onClick = rowClicked
+            )
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ){
+            Column {
+                Text(
+                    text = "Username: ${user.username}",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(8.dp)
+                )
+                Text(
+                    text = "Best Time: ${if (user.bestTime == -1.0) "N/A" else user.bestTime}",
+                    fontSize = 28.sp,
+                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp, end = 8.dp)
+                )
+                Text(
+                    text = "Completed: ${user.bestTime}",
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(8.dp)
+                )
+            }
+            Spacer(modifier = Modifier.weight(1.0f))  // consumes all available width after the other two elements (without weight) are sized, thus pushing the column left and the star right
+
+        }
     }
 }
