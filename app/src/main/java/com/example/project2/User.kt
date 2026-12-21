@@ -21,7 +21,7 @@ data class User(
 @Serializable
 data class UserList(
     val users: List<User> = listOf(
-        User("admin",0.0,false)
+        User("admin",-1.0,false)
     )
 )
 

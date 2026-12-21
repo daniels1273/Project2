@@ -193,7 +193,7 @@ fun UserRow(user: User) {
                     modifier = Modifier.padding(8.dp)
                 )
                 Text(
-                    text = if (user.bestTime == -1.0) "N/A" else user.bestTime.toString(),
+                    text = "Best Time: ${if (user.bestTime == -1.0) "N/A" else user.bestTime.toString()}",
                     fontSize = 22.sp,
                     modifier = Modifier.padding(start = 8.dp, bottom = 8.dp, end = 8.dp)
                 )
