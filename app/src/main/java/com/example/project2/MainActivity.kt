@@ -72,6 +72,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.collections.get
 import kotlin.random.Random
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -134,52 +140,68 @@ fun MainLayout(){
 }
 
 @Composable
-fun StartScreen(navController: NavController){
-    Log.i("StartScreen","start screen launched")
-    var loggedIn by rememberSaveable {mutableStateOf(false)}
+fun StartScreen(navController: NavController) {
+    Log.i("StartScreen", "start screen launched")
+    var loggedIn by rememberSaveable { mutableStateOf(false) }
+
     Surface(
         color = Color.DarkGray,
-        modifier = Modifier
-            .fillMaxSize()
-    ){
+        modifier = Modifier.fillMaxSize()
+    ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxHeight()
-        ){
-            Image(
-                painter = painterResource(R.drawable.american_woodcock__95252_),
-                contentDescription = "woodcock"
-            )
-            Spacer(modifier = Modifier.height(60.dp))
-            Text(
-                text = "(American)",
-                fontSize = 12.sp,
-                color = Color.Yellow
-            )
-            Text(
-                text = "Woodcock",
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Yellow
-            )
-            Text(
-                text = "Crusaders",
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.Yellow
-            )
-            Spacer(modifier = Modifier.height(32.dp))
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(24.dp)
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(
+                    color = Color.Black,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.padding(bottom = 24.dp)
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.american_woodcock__95252_),
+                        contentDescription = "woodcock",
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+
+                Text(
+                    text = "(American)",
+                    fontSize = 14.sp,
+                    color = Color.Yellow
+                )
+                Text(
+                    text = "Woodcock",
+                    fontSize = 48.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Yellow
+                )
+                Text(
+                    text = "Crusaders",
+                    fontSize = 48.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Yellow
+                )
+            }
+
             Button(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(72.dp),
-                onClick = {if (!loggedIn){
-                    loggedIn = true
-                    navController.navigate("users_screen")
-                } else {
-                    loggedIn = false
-                }}
+                onClick = {
+                    if (!loggedIn) {
+                        loggedIn = true
+                        navController.navigate("users_screen")
+                    } else {
+                        loggedIn = false
+                    }
+                }
             ) {
                 Text(text = "log in", fontSize = 40.sp)
             }
@@ -187,11 +209,13 @@ fun StartScreen(navController: NavController){
     }
 }
 
+
 @Composable
-fun LoginScreen(navController: NavController, userManager: UserManager){
+fun LoginScreen(navController: NavController, userManager: UserManager) {
     val userList by userManager.users.collectAsState()
     var makingUser by rememberSaveable { mutableStateOf(false) }
     var textFieldValue by rememberSaveable { mutableStateOf("") }
+
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(
@@ -200,19 +224,20 @@ fun LoginScreen(navController: NavController, userManager: UserManager){
                 },
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.baseline_add_24),
+                    painter = painterResource(R.drawable.outline_album_24),
                     contentDescription = "Floating action button"
                 )
             }
         }
-    ) { innerPadding ->  // you might see an error here, but it's
-        // actually a warning and you can ignore
+    ) { innerPadding ->
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .background(Color.LightGray)
                 .fillMaxSize()
-        ){
+                .padding(innerPadding)
+                .imePadding()
+        ) {
             LazyColumn(
                 contentPadding = PaddingValues(all = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -226,97 +251,180 @@ fun LoginScreen(navController: NavController, userManager: UserManager){
                     }
                 }
             }
-            if (makingUser){
-                TextField(
-                    value = textFieldValue,
-                    singleLine = true,
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            val name: String = textFieldValue
-                            if (name != ""){
-                                userManager.addUser(name)
+
+            if (makingUser) {
+                Surface(
+                    color = Color.DarkGray,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        TextField(
+                            value = textFieldValue,
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+
+                                onDone = {
+                                    val name: String = textFieldValue
+                                    if (name != "") {
+                                        userManager.addUser(name)
+                                        textFieldValue = ""
+                                    }
+                                    makingUser = false
+                                }
+                            ),
+                            onValueChange = {
+                                textFieldValue = it
+                            },
+                            label = {
+                                Text(
+                                    text = "Username:",
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
-                            makingUser = false
-                        }
-                    ),
-                    onValueChange = {
-                        textFieldValue = it
-                    },
-                    label = {
-                        Text(
-                            text = "Username:",
-                            fontWeight = FontWeight.Bold
                         )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Button(
+                            onClick = {
+                                val name: String = textFieldValue
+                                if (name != "") {
+                                    userManager.addUser(name)
+                                    textFieldValue = ""
+                                }
+                                makingUser = false
+                            }
+                        ) {
+                            Text("Add")
+                        }
                     }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+                }
             }
         }
     }
 }
 
 @Composable
-fun ExpoScreen(navController: NavController, userManager: UserManager, index: Int){
+fun ExpoScreen(navController: NavController, userManager: UserManager, index: Int) {
     var confirmedUser by rememberSaveable { mutableStateOf(false) }
     val userList by userManager.users.collectAsState()
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .background(Color.LightGray)
             .fillMaxSize()
-    ){
-        if (!confirmedUser){
-            Spacer(modifier = Modifier.height(60.dp))
-            Text(
-                text = "Are you sure you'd like to continue as ${userList[index].username}?",
-                fontSize = 32.sp
-            )
-            Button(
-                onClick = {
-                    confirmedUser = true
-                }
+    ) {
+        if (!confirmedUser) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp)
             ) {
-                Text(text = "Yes, I'm sure", fontSize = 16.sp)
-            }
-            Button(
-                onClick = {
-                    navController.popBackStack()
+                Surface(
+                    color = Color.White,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(24.dp)
+                    ) {
+                        Text(
+                            text = "Are you sure you'd like to continue as ${userList[index].username}?",
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    navController.popBackStack()
+                                }
+                            ) {
+                                Text(text = "No", fontSize = 16.sp)
+                            }
+                            Button(
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    confirmedUser = true
+                                }
+                            ) {
+                                Text(text = "Yes, I'm sure", fontSize = 16.sp)
+                            }
+                        }
+                    }
                 }
-            ) {
-                Text(text = "No", fontSize = 16.sp)
             }
         } else {
             Surface(
                 color = Color.Black,
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = Modifier.fillMaxSize()
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ){
-                    Text("You, a lone, stalwart (american) Woodcock have journeyed far into the decrepit, apocalyptic land of arkanas.", color = Color.Yellow)
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Image(
-                        painter = painterResource(R.drawable.images),
-                        contentDescription = "arkansas"
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(text = "clearly god is not here\n" +
-                            "But you will succeed where others have failed and bring this state back to redemption\n" +
-                            "When beginning your mission, you will see 2 boxes: box 1 'shake your head', when clicked, will add 1 to your total score. " +
-                            "box 2: 'shake your head (YOU SEE THEM)', when clicked, will add one to your score and has a 50/50 chance of adding or subtracting 1 from your remaining time. " +
-                            "Your goal is to click 100 times as fast as possible in your alloted time. your time will begin the moment you see that a predator has spotted you. " +
-                            "Good luck and godspeed!",
-                        color = Color.Yellow)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    verticalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .padding(24.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Surface(
+                        color = Color.DarkGray,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(20.dp)
+                        ) {
+                            Text(
+                                text = "You, a lone, stalwart (american) Woodcock have journeyed far into the decrepit, apocalyptic land of arkansas.",
+                                color = Color.Yellow,
+                                textAlign = TextAlign.Center,
+                                fontSize = 20.sp
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Image(
+                                painter = painterResource(R.drawable.images),
+                                contentDescription = "arkansas"
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "clearly god is not here\n" +
+                                        "But you will succeed where others have failed and bring this state back to redemption\n" +
+                                        "When beginning your mission, you will see 2 boxes: box 1 'shake your head', when clicked, will add 1 to your total score. " +
+                                        "box 2: 'shake your head (YOU SEE THEM)', when clicked, will add one to your score and has a 50/50 chance of adding or subtracting 1 from your remaining time. " +
+                                        "Your goal is to click 100 times in 30 seconds. your time will begin the moment begin your mission. " +
+                                        "Good luck and godspeed!",
+                                color = Color.Yellow,
+                                fontSize = 18.sp
+                            )
+                        }
+                    }
+
                     Button(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
                         onClick = {
                             navController.navigate("game_screen/$index")
                         }
                     ) {
-                        Text("begin mission", fontSize = 15.sp)
+                        Text("begin mission", fontSize = 18.sp)
                     }
                 }
             }
@@ -324,161 +432,248 @@ fun ExpoScreen(navController: NavController, userManager: UserManager, index: In
     }
 }
 
+
 @Composable
-fun GameScreen(navController: NavController, userManager: UserManager, index: Int){
+fun GameScreen(navController: NavController, userManager: UserManager, index: Int) {
     val userList by userManager.users.collectAsState()
-    Column(){
-        var timeLeft by rememberSaveable { mutableFloatStateOf(15.0f) }
-        var clicksLeft by rememberSaveable { mutableIntStateOf(100) }
-        var playing by rememberSaveable { mutableStateOf(true) }
-        LaunchedEffect(key1 = playing) {
-            while (playing) {
-                delay(100L)
-                timeLeft -= 0.1f
-                if (timeLeft <= 0){
-                    playing = false
-                    navController.navigate("lose_screen/$index")
+    var timeLeft by rememberSaveable { mutableFloatStateOf(30.0f) }
+    var clicksLeft by rememberSaveable { mutableIntStateOf(100) }
+    var playing by rememberSaveable { mutableStateOf(true) }
+
+    LaunchedEffect(key1 = playing) {
+        while (playing) {
+            delay(100L)
+            timeLeft -= 0.1f
+            if (timeLeft <= 0) {
+                playing = false
+                navController.navigate("lose_screen/$index")
+            }
+        }
+    }
+
+    Surface(
+        color = Color.DarkGray,
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+        Column(
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    color = Color.Black,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text(
+                            text = "Time left: ${String.format("%.1f", timeLeft)}",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Yellow
+                        )
+                    }
+                }
+
+                Surface(
+                    color = Color.Black,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text(
+                            text = "Clicks left: $clicksLeft",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(vertical = 16.dp)
+            ) {
+                //insert image here, I'll leave it to you Ori
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    onClick = {
+                        clicksLeft--
+                        if (clicksLeft <= 0 && playing) {
+                            playing = false
+                            if (userList[index].bestTime <= timeLeft) {
+                                userManager.updateUserAtIndex(
+                                    index = index,
+                                    updatedUsername = userList[index].username,
+                                    updatedBestTime = timeLeft,
+                                    updatedCompleted = true
+                                )
+                            }
+                            navController.navigate("win_screen/$timeLeft")
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                ) {
+                    Text(text = "Shake Your Head", fontSize = 18.sp)
+                }
+
+                Button(
+                    onClick = {
+                        clicksLeft--
+                        if (clicksLeft <= 0 && playing) {
+                            playing = false
+                            if (userList[index].bestTime <= timeLeft) {
+                                userManager.updateUserAtIndex(
+                                    index = index,
+                                    updatedUsername = userList[index].username,
+                                    updatedBestTime = timeLeft,
+                                    updatedCompleted = true
+                                )
+                            }
+                            navController.navigate("win_screen/$timeLeft")
+                        } else {
+                            val num = Random.nextInt(2)
+                            if (num == 1) {
+                                timeLeft++
+                            } else {
+                                timeLeft--
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                ) {
+                    Text(
+                        text = "Shake Your Head\n(YOU SEE THEM)",
+                        fontSize = 18.sp,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
-        Surface(
+    }
+}
+@Composable
+fun LoseScreen(navController: NavController, index: Int) {
+    Surface(
+        color = Color.Black,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-        ){
-            Column(
-                Modifier.fillMaxSize()
-            ) {
-                Column() {
-                    Text(text = "Time left: ${String.format("%.1f", timeLeft)}")
-                    Text(text = "Clicks left: $clicksLeft")
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-
-                //insert image here, I'll leave it to you Ori
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Button(
-                        onClick = {
-                            clicksLeft--
-                            if (clicksLeft <= 0 && playing){
-                                playing = false
-                                if (userList[index].bestTime <= timeLeft){
-                                    userManager.updateUserAtIndex(
-                                        index = index,
-                                        updatedUsername = userList[index].username,
-                                        updatedBestTime = timeLeft,
-                                        updatedCompleted = true
-                                    )
-                                }
-                                navController.navigate("win_screen/$timeLeft")
-                            }
-                        },
-                        modifier = Modifier.height(64.dp)
-                    ) {
-                        Text(text = "Shake Your Head", fontSize = 18.sp)
-                    }
-                    Button(
-                        onClick = {
-                            clicksLeft--
-                            if (clicksLeft <= 0 && playing){
-                                playing = false
-                                if (userList[index].bestTime <= timeLeft){
-                                    userManager.updateUserAtIndex(
-                                        index = index,
-                                        updatedUsername = userList[index].username,
-                                        updatedBestTime = timeLeft,
-                                        updatedCompleted = true
-                                    )
-                                }
-                                navController.navigate("win_screen/$timeLeft")
-                            } else {
-                                val num = Random.nextInt(2)
-                                if (num == 1){
-                                    timeLeft++
-                                } else {
-                                    timeLeft--
-                                }
-                            }
-                        },
-                        modifier = Modifier.height(64.dp)
-                    ) {
-                        Text(text = "Shake Your Head\n(YOU SEE THEM)", fontSize = 18.sp)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun LoseScreen(navController: NavController, index: Int){
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize()
-    ){
-        Surface(
-            color = Color.Black,
-            modifier = Modifier.fillMaxSize()
+                .padding(24.dp)
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxHeight()
-            ) {
-                Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(
                     painter = painterResource(R.drawable.pngtree_hell_death_horror_cartoon_black_png_image_3984030),
                     contentDescription = "death"
                 )
-                Spacer(modifier = Modifier.height(50.dp))
+                Spacer(modifier = Modifier.height(32.dp))
                 Text(
                     text = "You have failed",
                     color = Color.Red,
-                    fontSize = 40.sp
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(20.dp))
-                Button(
-                    onClick = {
-                        navController.navigate("game_screen/$index")
-                    }
+            }
+
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(60.dp),
+                onClick = {
+                    navController.navigate("game_screen/$index")
+                }
+            ) {
+                Text(text = "play again", fontSize = 25.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun WinScreen(navController: NavController, timeLeft: Float) {
+    Surface(
+        color = Color.Yellow,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(24.dp)
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Surface(
+                color = Color.DarkGray,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp)
                 ) {
-                    Text(text = "play again", fontSize = 25.sp)
+                    Text(
+                        text = "CONGARTS YUO WIIIIN! \nTime left: $timeLeft",
+                        fontSize = 44.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = Color.Green
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "u da best, around",
+                        fontSize = 18.sp,
+                        color = Color.Green
+                    )
                 }
             }
-        }
-    }
-}
-@Composable
-fun WinScreen(navController: NavController, timeLeft: Float){
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .background(Color.Yellow)
-    ){
-        Spacer(modifier = Modifier.height(40.dp))
-        Text(
-            text = "CONGARTS YUO WIIIIN! \nTime left: $timeLeft",
-            fontSize = 60.sp,
-            color = Color.Green
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(text = "u da best, around", fontSize = 15.sp, color = Color.Green)
-        Button(
-            onClick = {
-                navController.navigate("users_screen")
+
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(60.dp),
+                onClick = {
+                    navController.navigate("users_screen")
+                }
+            ) {
+                Text("back to users page", fontSize = 18.sp)
             }
-        ) {
-            Text("back to users page")
         }
     }
 }
+
 
 @Composable
 fun UserRow(user: User, rowClicked: () -> Unit) {
@@ -497,24 +692,35 @@ fun UserRow(user: User, rowClicked: () -> Unit) {
             )
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Username: ${user.username}",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(8.dp)
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "Best Time: ${if (user.bestTime == -1.0f) "N/A" else user.bestTime}",
-                    fontSize = 28.sp,
-                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp, end = 8.dp)
-                )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Completed: ${user.completed}",
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(8.dp)
+                    fontSize = 14.sp
+                )
+            }
+
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(
+                    text = "Best Time:\n${if (user.bestTime == -1.0f) "N/A" else user.bestTime}",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(10.dp)
                 )
             }
         }
