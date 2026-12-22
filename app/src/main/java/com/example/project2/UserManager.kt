@@ -47,8 +47,8 @@ class UserManager(private val repository: UserRepository) : ViewModel() {
         }
     }
 
-    fun addUser() {
-        val newUser = User("[insert name]", -1.0, false)
+    fun addUser(username: String) {
+        val newUser = User(username, -1.0, false)
         viewModelScope.launch {
             repository.addUser(newUser)
         }

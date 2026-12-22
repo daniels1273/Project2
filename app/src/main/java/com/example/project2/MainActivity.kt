@@ -1,6 +1,7 @@
 package com.example.project2
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,12 +23,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,10 +55,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.project2.ui.theme.Project2Theme
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.collections.get
@@ -72,38 +83,48 @@ fun MainLayout(){
     val userManager: UserManager = viewModel(factory = UserManager.factory)
     val navigationController = rememberNavController()
     NavHost(navController = navigationController, startDestination = "start_screen"){
-        composable(route = "start_screen"){
-            StartScreen(navigationController)
+        composable(route = "start_screen") {
+            StartScreen(navigationController, userManager)
         }
-        composable(route = "login_screen"){
+        composable(route = "users_screen"){
             LoginScreen(navigationController, userManager)
         }
-        composable(route = "expo_screen"){
-            ExpoScreen()
+        composable(
+            route = "expo_screen/{index}",
+            arguments = listOf(navArgument("index"){
+                type = NavType.IntType
+            })
+        ) {previousScreen ->
+            val index = previousScreen.arguments?.getInt("index") ?: 0
+            ExpoScreen(navigationController, userManager, index)
         }
-        composable(route = "game_screen"){
-            GameScreen()
+        composable(
+            route = "game_screen/{index}",
+            arguments = listOf(navArgument("index"){
+                type = NavType.IntType
+            })
+        ) {previousScreen ->
+            val index = previousScreen.arguments?.getInt("index") ?: 0
+            ExpoScreen(navigationController, userManager, index)
         }
         composable(route = "win_screen"){
-            WinScreen()
+            WinScreen(navigationController, userManager)
         }
         composable(route = "lose_screen"){
-            LoseScreen()
+            LoseScreen(navigationController)
         }
     }
 }
 
 @Composable
-fun StartScreen(navController: NavController){
-    val context = LocalContext.current
-    val dataManager = DataManager(context)
-    val loggedIn by dataManager.isLoggedInFlow.collectAsState(initial = false)
+fun StartScreen(navController: NavController, userManager: UserManager){
+    var loggedIn by rememberSaveable {mutableStateOf(false)}
+    val userList by userManager.users.collectAsState()
     Surface(
         color = Color.DarkGray,
         modifier = Modifier
             .fillMaxSize()
     ){
-        //maybe put in a box to render an image beneath the text?
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -136,20 +157,15 @@ fun StartScreen(navController: NavController){
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(72.dp),
-                onClick = {if (loggedIn){
-                    navController.navigate("login_screen")
+                onClick = {if (!loggedIn){
+                    loggedIn = true
+                    navController.navigate("users_screen")
                 } else {
-
+                    loggedIn = false
                 }}
             ) {
-                Text(if (loggedIn) "log out" else "log in", fontSize = 40.sp)
+                Text(text = "log in", fontSize = 40.sp)
             }
-            //if else statement here, either showing a button if logged in,
-            //otherwise, show text saying "log in"
-
-            //if logged in, show list of other user's and their times,
-            //otherwise, button to log in, will need to ask for username somehow, and verify if account exists
-            //if account exists, use that one's stuff, otherwise add new one to DataManager class
         }
     }
 }
@@ -157,19 +173,126 @@ fun StartScreen(navController: NavController){
 @Composable
 fun LoginScreen(navController: NavController, userManager: UserManager){
     val userList by userManager.users.collectAsState()
+    var makingUser by rememberSaveable { mutableStateOf(false) }
+    var textFieldValue by rememberSaveable { mutableStateOf("") }
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    makingUser = true
+                },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.baseline_add_24),
+                    contentDescription = "Floating action button"
+                )
+            }
+        }
+    ) { innerPadding ->  // you might see an error here, but it's
+        // actually a warning and you can ignore
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .background(Color.LightGray)
+                .fillMaxSize()
+        ){
+            LazyColumn(
+                contentPadding = PaddingValues(all = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(userList.size) { rowIdx ->
+                    UserRow(user = userList[rowIdx]) {
+                        navController.navigate("expo_screen/$rowIdx")
+                    }
+                }
+            }
+            if (makingUser){
+                TextField(
+                    value = textFieldValue,
+                    singleLine = true,
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            val name: String = textFieldValue
+                            userManager.addUser(name)
+                            makingUser = false
+                        }
+                    ),
+                    onValueChange = {
+                        textFieldValue = it
+                    },
+                    label = {
+                        Text(
+                            text = "Username:",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ExpoScreen(navController: NavController, userManager: UserManager, index: Int){
+    var confirmedUser by rememberSaveable { mutableStateOf(false) }
+    val userList by userManager.users.collectAsState()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .background(Color.LightGray)
             .fillMaxSize()
     ){
-        LazyColumn(
-            contentPadding = PaddingValues(all = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            items(userList.size) { rowIdx ->
-                UserRow(user = userList[rowIdx]) {
+        if (!confirmedUser){
+            Spacer(modifier = Modifier.height(60.dp))
+            Text(
+                text = "Are you sure you'd like to continue as ${userList[index].username}?",
+                fontSize = 32.sp
+            )
+            Button(
+                onClick = {
+                    confirmedUser = true
+                }
+            ) {
+                Text(text = "Yes, I'm sure", fontSize = 16.sp)
+            }
+            Button(
+                onClick = {
                     navController.popBackStack()
+                }
+            ) {
+                Text(text = "No", fontSize = 16.sp)
+            }
+        } else {
+            Surface(
+                color = Color.Black,
+                modifier = Modifier
+                    .fillMaxSize()
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ){
+
+                    //show some lore, basic stuff
+
+                    //also tell player how to play game and what they need to do
+                    Text("You, a lone, stalwart (american) Woodcock have journeyed far into the decrepit, apocalyptic land of arkanas.", color = Color.Yellow)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Image(
+                        painter = painterResource(R.drawable.images),
+                        contentDescription = "arkansas"
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(text = "clearly god is not here\nBut you will succeed where others have failed and bring this state back to redemption\nWhen beginning your mission, you will see 2 boxes: box 1 'shake your head', when clicked, will add 1 to your total score. box 2: 'shake your head (YOU SEE THEM)', when clicked, will add one to your score and has a 50/50 chance of adding or subtracting 1 from your remaining time. Your goal is to click 13 times as fast as possible in your alloted time. your time will begin the moment you see that a predator has spotted you. Good luck and godspeed!", color = Color.Yellow)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+
+                        }
+                    ) {
+                        Text("begin mission", fontSize = 15.sp)
+                    }
                 }
             }
         }
@@ -177,16 +300,7 @@ fun LoginScreen(navController: NavController, userManager: UserManager){
 }
 
 @Composable
-fun ExpoScreen(){
-    Column(){
-        //show some lore, basic stuff
-
-        //also tell player how to play game and what they need to do
-    }
-}
-
-@Composable
-fun GameScreen(){
+fun GameScreen(navController: NavController, userManager: UserManager, index: Int){
     Column(){
         //show wood pussy approaching slowly (find out a way to scale up images,
         //and scale it up a small bit every second maybe?
@@ -200,8 +314,51 @@ fun GameScreen(){
 }
 
 @Composable
-fun WinScreen(){
-    Column(){
+fun LoseScreen(navController: NavController){
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize()
+    ){
+        //should show you lost text, and display amount of clicks left
+
+        //should have button to bring you back to the game screen
+        Surface(
+            color = Color.Black,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxHeight()
+            ) {
+                Spacer(modifier = Modifier.height(32.dp))
+                Image(
+                    painter = painterResource(R.drawable.pngtree_hell_death_horror_cartoon_black_png_image_3984030),
+                    contentDescription = "death"
+                )
+                Spacer(modifier = Modifier.height(50.dp))
+                Text(text = "You have failed", color = Color.Red, fontSize = 40.sp)
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = {
+                    navController.popBackStack()
+                    }
+                ) {
+                    Text(text = "play again", fontSize = 25.sp)
+                }
+            }
+        }
+    }
+}
+@Composable
+fun WinScreen(navController: NavController, userManager: UserManager){
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .background(Color.Yellow)
+    ){
         //should have congratulations text and time you beat it in
         //maybe add images
 
@@ -209,15 +366,26 @@ fun WinScreen(){
         //if first time beating it, should update that via DataManager class
 
         //should have button to bring you back to start screen
-    }
-}
+        Spacer(modifier = Modifier.height(40.dp))
+        Text(text = "CONGARTS YUO WIIIIN!\nScore: ", fontSize = 60.sp, color = Color.Green)
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(text = "u da best, around", fontSize = 15.sp, color = Color.Green)
 
-@Composable
-fun LoseScreen(){
-    Column(){
-        //should show you lost text, and display amount of clicks left
-
-        //should have button to bring you back to the game screen
+        Button(
+            onClick = {
+                navController.popBackStack()
+            }
+        ) {
+            Text("play again")
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Button(
+            onClick = {
+                navController.navigate("start_screen")
+            }
+        ) {
+            Text("back to start page")
+        }
     }
 }
 
@@ -253,13 +421,11 @@ fun UserRow(user: User, rowClicked: () -> Unit) {
                     modifier = Modifier.padding(start = 8.dp, bottom = 8.dp, end = 8.dp)
                 )
                 Text(
-                    text = "Completed: ${user.bestTime}",
+                    text = "Completed: ${user.completed}",
                     fontSize = 14.sp,
                     modifier = Modifier.padding(8.dp)
                 )
             }
-            Spacer(modifier = Modifier.weight(1.0f))  // consumes all available width after the other two elements (without weight) are sized, thus pushing the column left and the star right
-
         }
     }
 }
