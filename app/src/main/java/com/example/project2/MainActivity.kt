@@ -105,7 +105,7 @@ fun MainLayout(){
             })
         ) {previousScreen ->
             val index = previousScreen.arguments?.getInt("index") ?: 0
-            ExpoScreen(navigationController, userManager, index)
+            GameScreen(navigationController, userManager, index)
         }
         composable(route = "win_screen"){
             WinScreen(navigationController, userManager)
@@ -198,7 +198,10 @@ fun LoginScreen(navController: NavController, userManager: UserManager){
         ){
             LazyColumn(
                 contentPadding = PaddingValues(all = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .weight(1.0f)
+                    .statusBarsPadding()
             ) {
                 items(userList.size) { rowIdx ->
                     UserRow(user = userList[rowIdx]) {
@@ -213,7 +216,9 @@ fun LoginScreen(navController: NavController, userManager: UserManager){
                     keyboardActions = KeyboardActions(
                         onDone = {
                             val name: String = textFieldValue
-                            userManager.addUser(name)
+                            if (name != ""){
+                                userManager.addUser(name)
+                            }
                             makingUser = false
                         }
                     ),
@@ -227,6 +232,7 @@ fun LoginScreen(navController: NavController, userManager: UserManager){
                         )
                     }
                 )
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
