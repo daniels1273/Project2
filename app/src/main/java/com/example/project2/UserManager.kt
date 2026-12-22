@@ -26,7 +26,7 @@ class UserManager(private val repository: UserRepository) : ViewModel() {
         initialValue = emptyList()
     )
 
-    fun updateUserAtIndex(index: Int, updatedUsername: String, updatedBestTime: Double, updatedCompleted: Boolean) {
+    fun updateUserAtIndex(index: Int, updatedUsername: String, updatedBestTime: Float, updatedCompleted: Boolean) {
         // returns User at index, or null if out of bounds (prevents crashes)
         val existing = users.value.getOrNull(index)
         if (existing != null) {
@@ -48,7 +48,7 @@ class UserManager(private val repository: UserRepository) : ViewModel() {
     }
 
     fun addUser(username: String) {
-        val newUser = User(username, -1.0, false)
+        val newUser = User(username, -1.0f, false)
         viewModelScope.launch {
             repository.addUser(newUser)
         }

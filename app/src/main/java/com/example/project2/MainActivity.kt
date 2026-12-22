@@ -36,8 +36,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,9 +68,10 @@ import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.collections.get
-
+import kotlin.random.Random
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,7 +89,7 @@ fun MainLayout(){
     val navigationController = rememberNavController()
     NavHost(navController = navigationController, startDestination = "start_screen"){
         composable(route = "start_screen") {
-            StartScreen(navigationController, userManager)
+            StartScreen(navigationController)
         }
         composable(route = "users_screen"){
             LoginScreen(navigationController, userManager)
@@ -107,19 +112,31 @@ fun MainLayout(){
             val index = previousScreen.arguments?.getInt("index") ?: 0
             GameScreen(navigationController, userManager, index)
         }
-        composable(route = "win_screen"){
-            WinScreen(navigationController, userManager)
+        composable(
+            route = "win_screen/{timeLeft}",
+            arguments = listOf(navArgument("timeLeft"){
+                type = NavType.FloatType
+            })
+        ){previousScreen ->
+            val time = previousScreen.arguments?.getFloat("timeLeft") ?: 0.0f
+            WinScreen(navigationController, time)
         }
-        composable(route = "lose_screen"){
-            LoseScreen(navigationController)
+        composable(
+            route = "lose_screen/{index}",
+            arguments = listOf(navArgument("index"){
+                type = NavType.IntType
+            })
+        ) {previousScreen ->
+            val index = previousScreen.arguments?.getInt("index") ?: 0
+            LoseScreen(navigationController, index)
         }
     }
 }
 
 @Composable
-fun StartScreen(navController: NavController, userManager: UserManager){
+fun StartScreen(navController: NavController){
+    Log.i("StartScreen","start screen launched")
     var loggedIn by rememberSaveable {mutableStateOf(false)}
-    val userList by userManager.users.collectAsState()
     Surface(
         color = Color.DarkGray,
         modifier = Modifier
@@ -278,10 +295,6 @@ fun ExpoScreen(navController: NavController, userManager: UserManager, index: In
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ){
-
-                    //show some lore, basic stuff
-
-                    //also tell player how to play game and what they need to do
                     Text("You, a lone, stalwart (american) Woodcock have journeyed far into the decrepit, apocalyptic land of arkanas.", color = Color.Yellow)
                     Spacer(modifier = Modifier.height(10.dp))
                     Image(
@@ -289,12 +302,18 @@ fun ExpoScreen(navController: NavController, userManager: UserManager, index: In
                         contentDescription = "arkansas"
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(text = "clearly god is not here\nBut you will succeed where others have failed and bring this state back to redemption\nWhen beginning your mission, you will see 2 boxes: box 1 'shake your head', when clicked, will add 1 to your total score. box 2: 'shake your head (YOU SEE THEM)', when clicked, will add one to your score and has a 50/50 chance of adding or subtracting 1 from your remaining time. Your goal is to click 13 times as fast as possible in your alloted time. your time will begin the moment you see that a predator has spotted you. Good luck and godspeed!", color = Color.Yellow)
+                    Text(text = "clearly god is not here\n" +
+                            "But you will succeed where others have failed and bring this state back to redemption\n" +
+                            "When beginning your mission, you will see 2 boxes: box 1 'shake your head', when clicked, will add 1 to your total score. " +
+                            "box 2: 'shake your head (YOU SEE THEM)', when clicked, will add one to your score and has a 50/50 chance of adding or subtracting 1 from your remaining time. " +
+                            "Your goal is to click 100 times as fast as possible in your alloted time. your time will begin the moment you see that a predator has spotted you. " +
+                            "Good luck and godspeed!",
+                        color = Color.Yellow)
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
-
+                            navController.navigate("game_screen/$index")
                         }
                     ) {
                         Text("begin mission", fontSize = 15.sp)
@@ -307,28 +326,102 @@ fun ExpoScreen(navController: NavController, userManager: UserManager, index: In
 
 @Composable
 fun GameScreen(navController: NavController, userManager: UserManager, index: Int){
+    val userList by userManager.users.collectAsState()
     Column(){
-        //show wood pussy approaching slowly (find out a way to scale up images,
-        //and scale it up a small bit every second maybe?
+        var timeLeft by rememberSaveable { mutableFloatStateOf(15.0f) }
+        var clicksLeft by rememberSaveable { mutableIntStateOf(100) }
+        var playing by rememberSaveable { mutableStateOf(true) }
+        LaunchedEffect(key1 = playing) {
+            while (playing) {
+                delay(100L)
+                timeLeft -= 0.1f
+                if (timeLeft <= 0){
+                    playing = false
+                    navController.navigate("lose_screen/$index")
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+        ){
+            Column(
+                Modifier.fillMaxSize()
+            ) {
+                Column() {
+                    Text(text = "Time left: ${String.format("%.1f", timeLeft)}")
+                    Text(text = "Clicks left: $clicksLeft")
+                }
+                Spacer(modifier = Modifier.height(16.dp))
 
-        //timer left to scare it away should be in the top left
-        //either beneath it or top right of screen should be how many clicks left
+                //insert image here, I'll leave it to you Ori
 
-        //should bring you to win screen if you get enough clicks in time
-        //should bring you to lose screen if you didn't
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Button(
+                        onClick = {
+                            clicksLeft--
+                            if (clicksLeft <= 0 && playing){
+                                playing = false
+                                if (userList[index].bestTime <= timeLeft){
+                                    userManager.updateUserAtIndex(
+                                        index = index,
+                                        updatedUsername = userList[index].username,
+                                        updatedBestTime = timeLeft,
+                                        updatedCompleted = true
+                                    )
+                                }
+                                navController.navigate("win_screen/$timeLeft")
+                            }
+                        },
+                        modifier = Modifier.height(64.dp)
+                    ) {
+                        Text(text = "Shake Your Head", fontSize = 18.sp)
+                    }
+                    Button(
+                        onClick = {
+                            clicksLeft--
+                            if (clicksLeft <= 0 && playing){
+                                playing = false
+                                if (userList[index].bestTime <= timeLeft){
+                                    userManager.updateUserAtIndex(
+                                        index = index,
+                                        updatedUsername = userList[index].username,
+                                        updatedBestTime = timeLeft,
+                                        updatedCompleted = true
+                                    )
+                                }
+                                navController.navigate("win_screen/$timeLeft")
+                            } else {
+                                val num = Random.nextInt(2)
+                                if (num == 1){
+                                    timeLeft++
+                                } else {
+                                    timeLeft--
+                                }
+                            }
+                        },
+                        modifier = Modifier.height(64.dp)
+                    ) {
+                        Text(text = "Shake Your Head\n(YOU SEE THEM)", fontSize = 18.sp)
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-fun LoseScreen(navController: NavController){
+fun LoseScreen(navController: NavController, index: Int){
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize()
     ){
-        //should show you lost text, and display amount of clicks left
-
-        //should have button to bring you back to the game screen
         Surface(
             color = Color.Black,
             modifier = Modifier.fillMaxSize()
@@ -343,11 +436,15 @@ fun LoseScreen(navController: NavController){
                     contentDescription = "death"
                 )
                 Spacer(modifier = Modifier.height(50.dp))
-                Text(text = "You have failed", color = Color.Red, fontSize = 40.sp)
+                Text(
+                    text = "You have failed",
+                    color = Color.Red,
+                    fontSize = 40.sp
+                )
                 Spacer(modifier = Modifier.height(20.dp))
                 Button(
                     onClick = {
-                    navController.popBackStack()
+                        navController.navigate("game_screen/$index")
                     }
                 ) {
                     Text(text = "play again", fontSize = 25.sp)
@@ -357,7 +454,7 @@ fun LoseScreen(navController: NavController){
     }
 }
 @Composable
-fun WinScreen(navController: NavController, userManager: UserManager){
+fun WinScreen(navController: NavController, timeLeft: Float){
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -365,32 +462,20 @@ fun WinScreen(navController: NavController, userManager: UserManager){
             .statusBarsPadding()
             .background(Color.Yellow)
     ){
-        //should have congratulations text and time you beat it in
-        //maybe add images
-
-        //should update fastest time for the user via DataManager class
-        //if first time beating it, should update that via DataManager class
-
-        //should have button to bring you back to start screen
         Spacer(modifier = Modifier.height(40.dp))
-        Text(text = "CONGARTS YUO WIIIIN!\nScore: ", fontSize = 60.sp, color = Color.Green)
+        Text(
+            text = "CONGARTS YUO WIIIIN! \nTime left: $timeLeft",
+            fontSize = 60.sp,
+            color = Color.Green
+        )
         Spacer(modifier = Modifier.height(20.dp))
         Text(text = "u da best, around", fontSize = 15.sp, color = Color.Green)
-
         Button(
             onClick = {
-                navController.popBackStack()
+                navController.navigate("users_screen")
             }
         ) {
-            Text("play again")
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Button(
-            onClick = {
-                navController.navigate("start_screen")
-            }
-        ) {
-            Text("back to start page")
+            Text("back to users page")
         }
     }
 }
@@ -399,7 +484,7 @@ fun WinScreen(navController: NavController, userManager: UserManager){
 fun UserRow(user: User, rowClicked: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = Color(180,240,160),
+            containerColor = Color(180, 240, 160),
             contentColor = Color.Black
         ),
         elevation = CardDefaults.cardElevation(
@@ -413,7 +498,7 @@ fun UserRow(user: User, rowClicked: () -> Unit) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically
-        ){
+        ) {
             Column {
                 Text(
                     text = "Username: ${user.username}",
@@ -422,7 +507,7 @@ fun UserRow(user: User, rowClicked: () -> Unit) {
                     modifier = Modifier.padding(8.dp)
                 )
                 Text(
-                    text = "Best Time: ${if (user.bestTime == -1.0) "N/A" else user.bestTime}",
+                    text = "Best Time: ${if (user.bestTime == -1.0f) "N/A" else user.bestTime}",
                     fontSize = 28.sp,
                     modifier = Modifier.padding(start = 8.dp, bottom = 8.dp, end = 8.dp)
                 )

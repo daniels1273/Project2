@@ -14,14 +14,14 @@ import java.io.OutputStream
 @Serializable
 data class User(
     var username: String,
-    var bestTime: Double,
+    var bestTime: Float,
     var completed: Boolean
 )
 
 @Serializable
 data class UserList(
     val users: List<User> = listOf(
-        User("admin",-1.0,false)
+        User("admin",-1.0f,false)
     )
 )
 
